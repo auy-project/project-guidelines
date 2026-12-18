@@ -1,0 +1,183 @@
+# Esqueleto de CI (docs/02). Adapte o comando de verificação ao runner do crate
+# (`repo verify module=<id> --strict`, `./run.sh verify`, `./tools/verify.sh`).
+#
+# Regras:
+# - mesma toolchain do rust-toolchain.toml; mesmo comando do verify local (exceto jobs CI-only
+#   declarados no MODULE.md: prova Verus completa e SonarQube);
+# - actions pinadas por commit SHA no repositório real (aqui, tag por legibilidade);
+# - jobs separados: falha localizada e paralela;
+# - miri e fuzz exigem nightly e ficam fora do verify estável.
+#
+# Migrado de knudge@d837b82 .github/workflows/ci.yml.
+
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: "-D warnings"
+
+jobs:
+  check:
+    name: fmt + clippy + test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.100"          # espelhe rust-toolchain.toml
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all --check
+      - run: cargo clippy --all-targets --all-features --locked -- -D warnings
+      - run: cargo clippy --all-targets --no-default-features --locked -- -D warnings
+      - run: cargo test --workspace --all-features --locked
+      - run: cargo test --workspace --no-default-features --locked
+      # - run: repo verify module=<id> --strict
+
+  package:
+    name: package + publish dry-run
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.100"
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo package --list
+      - run: cargo package --locked
+      - run: cargo publish --dry-run --locked
+
+  semver:
+    name: semver-checks (baseline publicado)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.100"
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo install cargo-semver-checks --locked
+      - run: cargo semver-checks --workspace
+
+  docs:
+    name: rustdoc
+    runs-on: ubuntu-latest
+    env:
+      RUSTDOCFLAGS: "-D warnings"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.100"
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo doc --workspace --no-deps --all-features
+
+  verus:
+    name: verus (spec + no-cheating + fmt)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.100"          # pin do projeto; o instalador do Verus traz o compilador dele
+      - uses: Swatinem/rust-cache@v2
+      # Instale a release fixada do Verus e o Z3 dela (docs/12 §2); nunca latest.
+      - run: <instalar-verus>
+      - run: cargo verus verify --workspace --locked -- --no-cheating
+      - run: verusfmt --check src/
+
+  sonar:
+    name: sonarqube (quality gate)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/cache@v4
+        with:
+          path: ~/.sonar/cache
+          key: ${{ runner.os }}-sonar
+      - uses: SonarSource/sonarqube-scan-action@v5
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL }}
+      - uses: SonarSource/sonarqube-quality-gate-action@v1
+        timeout-minutes: 5
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+
+  supply-chain:
+    name: deny + audit + machete + typos
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.100"
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo install cargo-deny cargo-audit cargo-machete --locked
+      - run: cargo deny check
+      - run: cargo audit
+      - run: cargo machete
+      - uses: crate-ci/typos@master
+
+  miri-smoke:
+    name: miri (smoke do crate com unsafe)
+    runs-on: ubuntu-latest
+    env:
+      RUSTUP_TOOLCHAIN: nightly
+      MIRIFLAGS: "-Zmiri-disable-isolation"
+      PROPTEST_DISABLE_FAILURE_PERSISTENCE: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@nightly
+        with:
+          components: miri
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo miri setup
+      # Suíte mínima (segundos), não a suíte inteira sob interpretação.
+      - run: cargo miri test -p <crate> --test miri_smoke
+
+  fuzz-smoke:
+    name: fuzz (smoke por alvo)
+    runs-on: ubuntu-latest
+    env:
+      RUSTUP_TOOLCHAIN: nightly
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@nightly
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo install cargo-fuzz --locked
+      - run: cargo fuzz build
+      - name: smoke de 30s por alvo
+        run: |
+          for target in <alvo>; do
+            cargo fuzz run "$target" -- -max_total_time=30
+          done
+
+  publish:
+    name: publish (tag v*)
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    environment: crates-io
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.100"
+      - run: cargo test --workspace --all-features --locked
+      - run: cargo package --list
+      # Ordem do grafo: folha primeiro (docs/11 §6).
+      - run: cargo publish -p <module>-core --locked
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+      - run: cargo publish -p <module>-auy --locked
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}

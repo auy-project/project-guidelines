@@ -1,0 +1,53 @@
+# Esqueleto da raiz de um módulo AUY (workspace Cargo).
+# Substitua <module> pelo id do módulo. `crates/` existe quando há 2+ crates;
+# módulo de um crate só pode ser o pacote na raiz.
+#
+# Este arquivo é a raiz do workspace: lints vêm de lints.toml, valores de clippy.toml.
+
+[workspace]
+members = ["crates/<module>-auy", "crates/<module>-core"]
+resolver = "3"
+exclude = ["fuzz"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+# MSRV é contrato do consumidor; o pin de desenvolvimento é rust-toolchain.toml.
+rust-version = "1.92"
+license = "MIT OR Apache-2.0"   # dual AUY: LICENSE-MIT + LICENSE-APACHE
+repository = "https://github.com/st-all-one/<module>-auy"
+# Identidade crates.io herdada; cada crate declara a própria description.
+readme = "README.md"
+keywords = ["web", "auy"]
+categories = ["web-programming"]
+# Todo crate do produto é público (docs/11); `false` só fora do grafo publicado.
+publish = ["crates-io"]
+
+[workspace.dependencies]
+"<module>-auy" = { version = "0.1.0", path = "crates/<module>-auy" }
+"<module>-core" = { version = "0.1.0", path = "crates/<module>-core" }
+
+# Telemetria: a biblioteca só emite via tracing (no-op sem subscriber).
+tracing = { version = "0.1", default-features = false }
+
+# Teste
+proptest = "1"
+trybuild = "1"
+
+# ── lints: cole aqui templates/lints.toml como [workspace.lints.*] ──
+
+[profile.release]
+overflow-checks = true
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = "symbols"
+
+[profile.dev]
+overflow-checks = true
+debug-assertions = true
+
+[profile.profiling]
+inherits = "release"
+strip = "none"
+debug = 1

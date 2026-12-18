@@ -1,0 +1,40 @@
+# Esqueleto do crate de superfície pública (<module>-auy).
+# Todo crate no grafo publicado importa: path sem versão não publica (docs/11).
+
+[package]
+name = "<module>-auy"
+description = "<uma frase: o que o contrato garante, não o que a implementação usa>"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+publish.workspace = true
+# documentation omitido: crates.io aponta para docs.rs; homepage só com site próprio.
+# O .crate é o produto: só o necessário entra.
+include = ["/src", "/README.md", "/LICENSE-*", "/CHANGELOG.md"]
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
+
+# Verificação formal (docs/12): só no crate com regra pura.
+# [package.metadata.verus]
+# verify = true
+
+[features]
+# Núcleo compila sem nenhum adaptador: `cargo check --no-default-features` é prova.
+default = []
+# Capacidades nomeadas por capacidade, nunca por crate interno.
+# axum-adapter = ["dep:axum"]
+# otel = ["dep:tracing-opentelemetry"]
+
+[dependencies]
+"<module>-core" = { workspace = true }
+tracing = { workspace = true }
+
+[lints]
+workspace = true
