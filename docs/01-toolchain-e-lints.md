@@ -57,6 +57,9 @@ use_try_shorthand = true
   denuncia divergência com o byte emitido.
 - `cargo fmt --all --check` é o gate. Não rode `cargo fmt --all` sobre trabalho alheio; formate só o
   que você tocou.
+- `cargo fmt` só vê arquivo que pertence a um alvo Cargo. Módulo de `src/` fora do grafo (por
+  exemplo, `...test.rs` sem `#[cfg(test)] #[path = "...test.rs"] mod tests;`) não é formatado nem
+  checado: quando existir, o gate roda também `rustfmt --check --edition 2024` sobre todo `src/`.
 
 ## 4. `clippy.toml` — valores, não níveis
 
