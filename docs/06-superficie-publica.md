@@ -108,8 +108,8 @@ Consequências nesta camada:
 - `async` só na porta de I/O do adaptador; núcleo puro é síncrono.
 - `#[must_use]` em tudo que é valor e não efeito.
 - API nova entra com exemplo de doc que compila e teste de integração.
-- Regra pura com Verus: `View`/spec é parte do contrato e entra no `docs/ref/api.txt`; API pública
-  evita `requires` (type invariant encapsula bem-formação). Detalhe em
+- Regra pura com Verus opcional: quando adotado, `View`/spec entra no contrato e no `docs/ref/api.txt`;
+  a API pública evita `requires` (type invariant encapsula bem-formação). Detalhe em
   [`12-verificacao-formal-e-qualidade.md`](12-verificacao-formal-e-qualidade.md).
 
 ### 4.1 Modelo de erro

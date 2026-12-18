@@ -2,7 +2,7 @@
 
 **Status: contrato.** Complementa [01](01-toolchain-e-lints.md) (lints, supply chain, perfis),
 [02](02-verificacao.md) (gates), [03](03-testes.md) (formas de teste), [06](06-superficie-publica.md)
-(contrato e erro) e [12](12-verificacao-formal-e-qualidade.md) (Verus).
+(contrato e erro) e [12](12-verificacao-formal-e-qualidade.md) (prova formal opcional).
 
 ## 0. Ordem de prioridade
 
@@ -38,7 +38,7 @@ O que o compilador recusa vale mais que o teste que lembraria: não há entrada 
   ausência de trait que permitiria uso errado.
 - **`#[diagnostic::on_unimplemented]`** para a mensagem ensinar o caminho certo e listar opções.
 - **Fixture `tests/ui`** por invariante, com toolchain pinada ([03 §4](03-testes.md)).
-- **Spec Verus** no núcleo puro ([12](12-verificacao-formal-e-qualidade.md)).
+- **Spec Verus** no núcleo puro, quando declarada ([12](12-verificacao-formal-e-qualidade.md)).
 - **API infalível declarada infalível**: `Result<T, !>`; com `!` nomeável (1.100) o caller
   exaustivo escreve `let Ok(v) = …;` sem `unwrap`.
 - **Match exaustivo**: `#[non_exhaustive]` só na fronteira pública; dentro do crate, variante nova

@@ -44,7 +44,7 @@ no mesmo diff (contrato, gerador ou documento), nunca só no relatório.
 | [docs/08-adocao.md](docs/08-adocao.md) | Níveis de maturidade, migração, exceções, como mudar um padrão |
 | [docs/10-migracao-knudge.md](docs/10-migracao-knudge.md) | Migração determinada do knudge: matriz item a item, o que veio, o que foi adaptado e o que foi rejeitado |
 | [docs/11-publicacao-semver.md](docs/11-publicacao-semver.md) | SemVer 2.0 como política, identidade no crates.io, depreciação, yank, pipeline de release e gates |
-| [docs/12-verificacao-formal-e-qualidade.md](docs/12-verificacao-formal-e-qualidade.md) | Verus como requisito de prova, SonarQube como quality gate, garantia de falha e orçamento |
+| [docs/12-verificacao-formal-e-qualidade.md](docs/12-verificacao-formal-e-qualidade.md) | Verus como prova extra opcional em caminhos de alta criticidade, SonarQube como quality gate, garantia de falha e orçamento |
 | [docs/13-otimizacao-determinismo-e-garantia.md](docs/13-otimizacao-determinismo-e-garantia.md) | Otimizações por conjunto: garantia em compilação, determinismo, performance medida, segurança e reprodutibilidade |
 | [docs/14-conformidade-maia.md](docs/14-conformidade-maia.md) | Confronto ponto a ponto com o MAIA: dois planos de verificação, três escadas, mapa de gates e delegações |
 

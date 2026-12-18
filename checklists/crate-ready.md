@@ -58,8 +58,7 @@ Marque só o que foi observado. Camada de adoção: C1 / C2 / C3 (default C3) ·
 - [ ] `cargo package --list`, `cargo package` e `cargo publish --dry-run --locked` verdes.
 - [ ] `docs.rs` metadata (`all-features`, `docsrs` cfg).
 - [ ] `CHANGELOG.md` com a versão; tag `vX.Y.Z` no commit publicado; owners de time.
-- [ ] `[package.metadata.verus] verify = true` no núcleo; `cargo verus verify --no-cheating` e `verusfmt --check` verdes.
-- [ ] `assume`/`admit`/`external_body` só em módulo `#[verus::trusted]` documentado.
+- [ ] Se o módulo declarou Verus opcional para caminho de alta criticidade: `cargo verus verify --no-cheating` e `verusfmt --check` verdes, com escopo e fronteira `trusted` no `MODULE.md`.
 - [ ] `sonar-project.properties` versionado; análise no CI com quality gate bloqueante; token em secret.
 - [ ] Telemetria: campos na allowlist, redação testada, sem subscriber em biblioteca.
 - [ ] Overhead medido e registrado em `docs/evidence/`.
@@ -67,6 +66,11 @@ Marque só o que foi observado. Camada de adoção: C1 / C2 / C3 (default C3) ·
 - [ ] O que não foi medido está nomeado (`manual pendente`).
 - [ ] Contrato de Fronteira por operação/invariante com testemunha, contraexemplo e teto.
 - [ ] Nível E declarado; `evidence.semantic` `pass` no nível ou `not_verified` com dono e próximo comando.
+- [ ] Toda função pública usa `auy_trace!(public, "modulo", "op", { ... })`; funções internas com regra ou I/O usam `auy_trace!(internal, ...)` (ou `auy_trace_result!` quando devolve `Result`).
+- [ ] `elapsed_ns` vem de `Clock::now_ns()` injetado; nada é lido ou alocado quando DEBUG está desligado.
+- [ ] Entrada/saída em DEBUG, `phase=enter|exit`, `outcome`, `error.type` quando aplicável; `skip_all` implícito.
+- [ ] A/B, quando existir, é `variant` enumerado no `MODULE.md`; comparação derivada no adapter.
+- [ ] Overhead medido em `benches/overhead.rs` (≤1% desligado, ≤3% ligado), registrado em `docs/evidence/`.
 
 ## Ergonomia (peso máximo)
 

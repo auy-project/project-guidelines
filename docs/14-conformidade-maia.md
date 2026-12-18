@@ -7,7 +7,7 @@ MAIA. O nome AIOA não é autoridade; onde aparece em histórico, leia MAIA.
 
 A ordem continua a do [README](../README.md): `MAIA-manifest/manifesto/` decide a intenção;
 `specs/` fixa a forma executável; `guideline/` aconselha. Este corpus não reescreve o MAIA: ele
-acrescenta o que é do Rust e do crate publicável (toolchain, lints, Cargo, crates.io, Verus,
+acrescenta o que é do Rust e do crate publicável (toolchain, lints, Cargo, crates.io, Verus opcional,
 SonarQube, Miri, perfis) e referencia o resto.
 
 Regra de manutenção: nenhuma regra do MAIA é copiada com texto próprio para outro documento deste

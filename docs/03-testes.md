@@ -24,15 +24,16 @@ arquivo que testa.
 
 A ordem de importância é a do custo de descoberta, não a da quantidade:
 
-1. **Prova de compilação** — tipos, fixture `tests/ui` e spec Verus. É o contrato: falha antes de
+1. **Prova de compilação** — tipos, fixture `tests/ui` e, quando adotada, spec Verus. É o contrato: falha antes de
    qualquer teste rodar e cobre todas as entradas.
 2. **E2E de política** e **teste de falha** — provam a decisão real do adaptador e a recusa pelo
    caminho verdadeiro, não por dublê.
 3. **Unitário e integração** — mínimo obrigatório onde a prova não alcança: I/O, adaptador,
-   serialização, estado externo e a fronteira `trusted` do Verus.
+   serialização, estado externo e a fronteira `trusted` do Verus quando adotado.
 
 Regra: teste de runtime que só repete o que a prova já garante é redundante; caminho que a prova não
-alcança e não tem teste é buraco. Nenhuma camada substitui a outra, e nenhuma é opcional.
+alcança e não tem teste é buraco. Nenhuma camada obrigatória substitui a outra; Verus só entra
+quando o módulo optou por ele.
 
 ## 2. Local e forma
 
@@ -118,8 +119,8 @@ Regras:
 - Todo teste de sucesso tem par de falha quando a falha é possível: a mesma entrada inválida é
   rejeitada em compilação (`tests/ui`) ou devolve erro estruturado em execução. Teste que só prova o
   caminho feliz é meia prova.
-- Invariante do `MODULE.md` nomeia a prova que a fecha: fixture compile-fail, spec Verus ou
-  impossibilidade de tipo ([12](12-verificacao-formal-e-qualidade.md)).
+- Invariante do `MODULE.md` nomeia a prova que a fecha: fixture compile-fail, impossibilidade de tipo ou
+  spec Verus (opcional) ([12](12-verificacao-formal-e-qualidade.md)).
 
 ### 4.1 Ergonomia da prova
 

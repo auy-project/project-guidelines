@@ -21,7 +21,7 @@ include = ["/src", "/README.md", "/LICENSE-*", "/CHANGELOG.md"]
 all-features = true
 rustdoc-args = ["--cfg", "docsrs"]
 
-# Verificação formal (docs/12): só no crate com regra pura.
+# Verificação formal opcional (docs/12 §2): só em caminho de alta criticidade, com ADR no diff.
 # [package.metadata.verus]
 # verify = true
 

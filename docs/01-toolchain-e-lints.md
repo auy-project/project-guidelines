@@ -189,7 +189,7 @@ debug = 1
 Overflow é erro, não wrap silencioso. `panic = "abort"` no release de biblioteca é decisão do crate
 publicado, não de um adaptador isolado: registre no `MODULE.md` quando mudar.
 
-Prova formal (Verus, Sonar) e otimizações medidas têm contrato em
+Prova formal (Verus opcional, Sonar) e otimizações medidas têm contrato em
 [12](12-verificacao-formal-e-qualidade.md) e [13](13-otimizacao-determinismo-e-garantia.md).
 
 ## 9. Comandos

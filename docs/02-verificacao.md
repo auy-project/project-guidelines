@@ -46,14 +46,19 @@ forma → lints → documentação → compilação → testes → dependências
 |20|`manifest.identity`|`cargo metadata --no-deps`|Campos obrigatórios do crates.io presentes|
 |21|`pkg.check`|`cargo package`|Tarball extraído compila|
 |22|`pkg.dry_run`|`cargo publish --dry-run --locked`|Publicável sem upload|
-|23|`proof.verus`|`cargo verus verify`|Spec Verus provada no núcleo|
-|24|`proof.no_cheating`|`cargo verus verify -- --no-cheating`|Nenhum `assume` fora de trusted|
-|25|`proof.fmt`|`verusfmt --check src/`|Estilo de prova único|
+|23|`proof.verus`|`cargo verus verify`|Spec Verus provada no núcleo (opt-in)|
+|24|`proof.no_cheating`|`cargo verus verify -- --no-cheating`|Nenhum `assume` fora de trusted (opt-in)|
+|25|`proof.fmt`|`verusfmt --check src/`|Estilo de prova único (opt-in)|
 |26|`quality.sonar.token`|busca no repositório|Token só em secret|
 |27|`quality.sonar`|`sonar-scanner` + quality gate|Análise no Sonar verde (CI)|
+|28|`obs.instrument.coverage`|`tools/check_instrumentation.sh`|Todo crate AUY instrumenta ao menos uma operação (cobertura por função ainda não auditada)|
+|29|`obs.instrument.skip_all`|`cargo test -p telemetry-auy`|Nenhum argumento capturado por `Debug`|
+|30|`obs.instrument.targets`|`cargo test -p telemetry-auy`|Só `auy-<módulo>` e `.internal`|
+|31|`obs.instrument.elapsed_ns`|`cargo test -p telemetry-auy`|Duração em ns; nada medido quando DEBUG off|
+|32|`obs.instrument.ab_variant`|`cargo test -p telemetry-auy`|A/B é token enumerado no `MODULE.md`|
 
-Gates 18–22 são obrigatórios em todo crate publicado; 23–25 no crate com Verus declarado; 26 é
-local e 27 roda no CI, onde há servidor. Gates condicionais entram no `MODULE.md` com gatilho:
+Gates 18–22 e 28–32 são obrigatórios em todo crate publicado; 23–25 só no crate que declarou Verus como
+prova extra de caminho de alta criticidade; 26 é local e 27 roda no CI, onde há servidor. Gates
 `msrv.check`, `miri.smoke`, `loom.concurrency`, `mutants.contract`, `fuzz.continuous` (contínuo,
 fora do `verify`). Gates de deriva do crate são catalogados em [08](08-adocao.md) §3.
 
@@ -139,7 +144,7 @@ seja o caminho, ele expõe os mesmos nomes e a mesma semântica:
 |`bench`|Observação, nunca gate|
 |`package`|Empacota e ensaia (`cargo package`, `publish --dry-run`)|
 |`semver`|`cargo semver-checks` contra o baseline publicado|
-|`proof`|`cargo verus verify --no-cheating` e `verusfmt --check`|
+|`proof`|`cargo verus verify --no-cheating` e `verusfmt --check` (opt-in)|
 |`sonar`|`sonar-scanner` com quality gate bloqueante (CI)|
 |`ci` / `verify`|Agrega os gates no `runner` do crate|
 
@@ -156,7 +161,7 @@ runner na mesma raiz é segunda convenção.
 |`cargo hack --each-feature`|Feature isolada compila|Sempre com 2+ features|Proporcional a N|
 |`typos`|Ortografia de doc/comentário|Sempre|Segundos|
 |`cargo semver-checks`|Compatibilidade da superfície|Superfície publicável, contra baseline|Minutos|
-|`cargo verus`|Correção funcional sobre todas as entradas|Núcleo puro, contrato de prova|Minutos|
+|`cargo verus`|Correção funcional sobre todas as entradas|Opcional: núcleo de alta criticidade com contrato de prova|Minutos|
 |`sonar-scanner`|Tendência, duplicação, hotspots, QG|CI com servidor SonarQube|Minutos|
 |`cargo public-api`|Diff exato de exports|Superfície publicável|Segundos|
 |`cargo msrv verify`|MSRV declarada compila|Só quando o pin difere da MSRV|Minutos|
@@ -177,7 +182,7 @@ Regras:
 - `miri`/`loom`/`kani` não substituem teste de comportamento; provam uma propriedade estreita.
 - Benchmark é observação: nenhum ganho é afirmado sem baseline, commit e instrumento; o conjunto de
   práticas está em [13](13-otimizacao-determinismo-e-garantia.md).
-- Verus prova correção sobre a spec; Sonar mede tendência. Nenhum dos dois substitui teste
+- Verus, quando adotado, prova correção sobre a spec; Sonar mede tendência. Nenhum dos dois substitui teste
   comportamental nem `verify`.
 
 ### 4.1 Miri e fuzz: smoke, não suíte
@@ -222,7 +227,7 @@ ADR do gate.
 Template em [`templates/ci.yml`](../templates/ci.yml). Regras:
 
 - CI roda os mesmos comandos do `verify` local, na mesma toolchain pinada; exceções são só as
-  declaradas no `MODULE.md` (prova Verus completa e SonarQube, [12](12-verificacao-formal-e-qualidade.md) §5).
+  declaradas no `MODULE.md` (prova Verus completa quando declarada e SonarQube, [12](12-verificacao-formal-e-qualidade.md) §5).
 - CI não é fonte de regra nova: se o CI roda algo que o `verify` não roda e o `MODULE.md` não
   declara, o `MODULE.md` está incompleto.
 - `RUSTFLAGS="-D warnings"` no ambiente: warning é erro também fora do clippy.

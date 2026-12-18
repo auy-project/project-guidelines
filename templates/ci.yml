@@ -3,7 +3,7 @@
 #
 # Regras:
 # - mesma toolchain do rust-toolchain.toml; mesmo comando do verify local (exceto jobs CI-only
-#   declarados no MODULE.md: prova Verus completa e SonarQube);
+#   declarados no MODULE.md: prova Verus opcional e SonarQube);
 # - actions pinadas por commit SHA no repositório real (aqui, tag por legibilidade);
 # - jobs separados: falha localizada e paralela;
 # - miri e fuzz exigem nightly e ficam fora do verify estável.
@@ -77,7 +77,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: cargo doc --workspace --no-deps --all-features
 
-  verus:
+  verus: # job opt-in: habilite só quando o módulo declarou Verus em caminho crítico
     name: verus (spec + no-cheating + fmt)
     runs-on: ubuntu-latest
     steps:

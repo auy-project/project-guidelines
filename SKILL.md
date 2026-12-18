@@ -2,8 +2,9 @@
 name: auy-sistema
 description: >
   Build, verify, or audit an AUY Rust module end to end: MAIA module contract,
-  MODULE.md, crate graph and public surface, Rust gates, Verus and SonarQube,
-  tests, docs, observability, security, ergonomics, and crates.io release.
+  MODULE.md, crate graph and public surface, Rust gates, optional Verus for
+  high-criticality paths, per-function ns timing and structured A/B debug,
+  and SonarQube, tests, docs, observability, security, ergonomics, and crates.io release.
   Load when creating an AUY crate, reviewing an AUY change, or deciding whether
   a system is AUY-compliant.
 ---
@@ -233,11 +234,11 @@ a human ADR, not a gate.
 13. `test.property` · 14. `test.no_default` · 15. `deps.policy` ·
 16. `deps.unused` · 17. `feature.matrix` · 18. `api.snapshot` · 19. `api.semver` ·
 20. `manifest.identity` · 21. `pkg.check` · 22. `pkg.dry_run` ·
-23. `proof.verus` · 24. `proof.no_cheating` · 25. `proof.fmt` ·
-26. `quality.sonar.token` · 27. `quality.sonar`.
+26. `quality.sonar.token` · 27. `quality.sonar` ·
+28–32. `obs.instrument.*` (per-function, global).
 
-Conditional: `msrv.check`, `miri.smoke`, `loom.concurrency`,
-`mutants.contract`, `fuzz.continuous` (outside `verify`).
+Conditional: `proof.verus`, `proof.no_cheating`, `proof.fmt`, `msrv.check`,
+`miri.smoke`, `loom.concurrency`, `mutants.contract`, `fuzz.continuous` (outside `verify`).
 
 **Module base gates:** `manifest.valid`, `token.unique`, `surface.exports`,
 `boundary.imports`, `boundary.data`, `test.located`, `commands.live`,
@@ -261,20 +262,22 @@ mutation; the author of the diff never runs their own adversarial canary.
 reusing the generator. **Lifecycle:** `active → deprecated → removed` with
 `deprecated_at`, `replaced_by`, `removed_at`.
 
-**Verus.** Scope is declared in `MODULE.md`; verification starts in the pure core (no I/O, no
-`async`). Model `View`/spec before the implementation; the public API avoids `requires` (type
-invariants encapsulate well-formedness). `assume`, `admit`, `external_body` and
-`assume_specification` only in a documented `#[verus::trusted]` module. Run `--no-cheating`,
-`verusfmt --check` and a pinned release (never latest); annotated code still builds normally
-(ghost erasure). The full proof is CI; the local `verify` runs the core smoke; a missing tool
-reports `not_measured`, never green.
+**Verus (opt-in).** Verus is not a default gate. Adopt it only for a high-criticality pure core
+declared as opt-in in `MODULE.md` with the covered functions and the `trusted`
+boundary. Evidence must justify the cost: a stateful algorithm, an invariant the type system cannot
+carry, or unsafe-adjacent code. Plain enums, validators and byte compares are covered by types and
+compile-fail fixtures. Once adopted: model `View`/spec before the implementation, keep the public
+API free of `requires` (type invariants carry well-formedness), confine `assume`, `admit`,
+`external_body` and `assume_specification` to a documented `#[verus::trusted]` module, run
+`--no-cheating`, `verusfmt --check` and a pinned release (never latest). Annotated code still
+builds normally (ghost erasure); a missing tool reports `not_measured`, never green.
 
 **SonarQube.** `sonar-project.properties` at the root, token only in the runner secret, URL in a
 variable, full checkout, quality gate blocking with timeout 300 s; imported coverage is
 observation, never a percentage gate. It measures trend, not proof.
 
 **CI** runs the same commands as local `verify` on the pinned toolchain, except
-the declared CI-only jobs (full Verus proof, SonarQube). Separate jobs by
+the declared CI-only jobs (full Verus proof when opted in, SonarQube). Separate jobs by
 nature, pinned actions, `--locked`, cache never changes the result.
 
 **Budgets:** ≤ 5 files for the eight questions; `ctx --brief` ≤ 12.288 bytes;
@@ -319,13 +322,13 @@ declares `included`, `dropped` and `reason`, and never removes information a mea
 
 ## 8. Tests
 
-Weight by discovery cost: **compile proof** (types, `tests/ui`, Verus) first;
+Weight by discovery cost: **compile proof** (types, `tests/ui`, Verus when opted in) first;
 **e2e of policy and failure tests** second; **unit and integration** as the
 mandatory minimum where proof cannot reach (I/O, adapter, serialization,
-external state, `trusted` boundary). A runtime test that repeats a proven fact
-is redundant; a path outside proof with no test is a hole. No layer is
-optional.
-
+external state, and the `trusted` boundary when Verus is adopted). A runtime test that repeats
+a proven fact is redundant; a path outside proof with no test is a hole. No required layer is
+optional; Verus enters only where declared. Per-function `auy_trace!`/`auy_trace_result!` from
+`telemetry-auy` is mandatory on the operation function.
 - Forms: `tests/ui/*.rs` with `// invariant:` and `// expected:` headers,
   `.stderr` reviewed as golden, `tests/ui-pass/` for what must compile; unit in
   `src/<subject>.test.rs`; integration in `tests/<contract>.rs`; e2e with the
@@ -563,9 +566,10 @@ output changes, update caller assertions in the same edit set.
 | Ergonomics, API review | `docs/09-ergonomia.md` |
 | What came from knudge and what was rejected | `docs/10-migracao-knudge.md` |
 | SemVer, crates.io identity, release, yank | `docs/11-publicacao-semver.md` |
-| Verus, SonarQube, failure guarantee | `docs/12-verificacao-formal-e-qualidade.md` |
+| Verus (opt-in), SonarQube, failure guarantee | `docs/12-verificacao-formal-e-qualidade.md` |
 | Determinism, measured performance, security sets | `docs/13-otimizacao-determinismo-e-garantia.md` |
 | Point-by-point MAIA confrontation | `docs/14-conformidade-maia.md` |
+| Per-function ns timing, A/B variant, debug targets | `docs/05-observabilidade.md` |
 | Readiness checklist and templates | `checklists/crate-ready.md`, `templates/` |
 
 ## 18. Do not

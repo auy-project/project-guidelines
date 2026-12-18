@@ -109,7 +109,7 @@ Quando o padrão já existe em algum crate, ele é a referência de forma:
 |Superfície + macros + golden|`template-auy`|
 |Runner único (`./run.sh`) e medição|`css-auy`|
 |Política de telemetria e redação|`commons-auy`|
-|Prova formal (Verus) e quality gate (Sonar)|`<module>-core` verificado + job de CI|
+|Prova formal opcional (Verus) e quality gate (Sonar)|`<module>-core` com escopo opt-in declarado + job de CI|
 
 Referência é exemplo de forma, não autoridade: `MODULE.md` e este corpus vencem.
 
@@ -134,7 +134,7 @@ Divergência entre template e crate real é achado: corrija um dos dois no mesmo
 - Superfície com `public.contracts` igual ao export real.
 - Grafo publicado com `cargo package`, `publish --dry-run`, semver-checks e tag `vX.Y.Z`.
 - Política de versão, identidade e release: [11](11-publicacao-semver.md).
-- Núcleo verificado com `--no-cheating` e `verusfmt --check` verdes; quality gate do Sonar verde.
+- Núcleo verificado com `--no-cheating` e `verusfmt --check` verdes quando Verus foi declarado; quality gate do Sonar verde.
 - Exceções com ADR e validade.
 - Relatório final: comando, commit, toolchain, resultado e o que não foi medido.
 

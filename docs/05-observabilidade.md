@@ -25,47 +25,78 @@ flowchart LR
 |Adaptador/root|Instalar subscriber uma vez, sampler, batch, exporter OTLP, ler configuração|Definir semântica de domínio, logar segredo|
 |Collector|Roteamento, retry, redaction final, destino|Ser contornado por exporter direto ao backend|
 
-Dependências: `tracing` na biblioteca (no-op sem subscriber, `default-features = false`);
+Dependências: `tracing` na biblioteca, sem subscriber global; `telemetry-auy` habilita somente a
+feature `std` do `tracing` para a costura `Clock` e para testes com dispatcher local.
 `tracing-subscriber`, `opentelemetry`, `opentelemetry-otlp`, `tracing-opentelemetry` **somente** no
 crate `*-otel` ou no binário.
 
 Invariante `telemetry.no_global_subscriber_in_libs`: biblioteca emite; binário instala.
 
-## 2. Instrumentação por função
+## 2. Instrumentação por função (requisito global)
 
-Instrumente **fronteiras de papel**, não cada auxiliar:
+Toda crate AUY instrumenta suas funções com a estrutura canônica `auy_trace`, de propriedade do
+módulo `telemetry` do `commons-auy`. Instrumente a **função que possui a operação ou a regra**,
+nunca o laço interno e nunca um auxiliar sem decisão. O alvo é controlável em dois níveis, para
+não gerar debug desgovernado.
 
-- entrada de contrato público;
-- entrada de caso de uso;
-- chamada de mundo (I/O, relógio, persistência, rede).
-
-Forma obrigatória:
+### 2.1 Forma obrigatória
 
 ```rust
-#[instrument(
-    name = "auth.verify_password",
-    skip_all,
-    fields(user = %pseudonym, outcome = tracing::field::Empty, reason = tracing::field::Empty),
-)]
-pub fn verify_password(...) -> Result<Verdict, AuthError> {
-    // ...
-    tracing::Span::current().record("outcome", "rejected");
-    tracing::debug!(reason = "expired", "credential decision");
-    // ...
+use telemetry_auy::{auy_trace, auy_trace_result};
+
+pub fn try_new(value: &'static str) -> Result<Code, Error> {
+    auy_trace_result!(public, "diagnostic", "diagnostic.code.try_new", {
+        build_code(value) // regra da função; o laço interno não é instrumentado
+    })
+}
+
+fn validate(value: &str, max: usize) -> Result<(), TextReason> {
+    auy_trace_result!(internal, "diagnostic", "diagnostic.text.validate", {
+        check_len(value, max)
+    })
 }
 ```
 
-Regras:
+- `public` emite em `target = "auy-<módulo>"` (toda função pública do crate); `internal` em
+  `target = "auy-<módulo>.internal"` (função interna com regra ou I/O). O sufixo é a válvula:
+  `RUST_LOG=auy-diagnostic=debug` liga só a superfície; `.internal=debug` acrescenta o interior.
+  Nunca crie um target por função.
+- Nível é sempre `DEBUG`. A macro cria um `tracing::span!` com `name = op`, `target` e
+  `Level::DEBUG`; dentro dele emite um par de eventos com `phase` (`enter`/`exit`). A saída leva
+  `elapsed_ns`, `outcome` (`ok`/`err`) e `error.type` quando houver erro. Um par por chamada —
+  não um evento por item. O `name = op` é o que o `tracing-opentelemetry` converte em nome de span OTel.
+- `elapsed_ns` vem da costura `Clock::now_ns() -> u64`. `StdClock` é o padrão; o composition root
+  pode instalar outro com `set_clock` uma única vez, antes de qualquer instrumentação. `u64` é o
+  tipo que cruza a fronteira OTel sem conversão perigosa; o adapter deriva `<op>_seconds` (f64) e
+  `<op>_total` (i64). A macro **não lê o relógio** quando
+  `tracing::enabled!(target: ..., Level::DEBUG)` é falso — provado por teste com relógio que
+  faz `panic` se acionado. O crate `telemetry-auy` usa `std` somente para essa costura.
+- `skip_all` é implícito: nenhum argumento é capturado por `Debug`. Campos de entrada e saída são
+  declarados explicitamente na allowlist do módulo e redigidos antes da primeira projeção.
+- Um span curto por operação; não mantenha span aberto em `await` alheio; não instrumente `poll`,
+  não segure `Span` em `spawn_blocking`.
 
-- `skip_all` é obrigatório. Sem ele, `#[instrument]` captura todos os argumentos via `Debug` e um
-  `LoginRequest` inteiro entra no span. Gate mecânico `obs.instrument.skip_all` reprova
-  `#[instrument]` sem `skip_all`.
-- Campo é declarado explicitamente e, se caro, nasce `Empty` e é gravado depois.
-- Nunca grave `Debug` de request, body, header, URL, token, cookie, sessão ou mensagem de erro crua.
-- Instrumente a função que possui a operação, não o laço interno. Auxiliar recebe evento, não span.
-- Um span por operação de negócio; spans de I/O são filhos.
-- Não mantenha span aberto atravessando `await` alheio ao trabalho; `in_scope` curto.
-- Não instrumente `poll`, não segure `Span` em `spawn_blocking`, não bloqueie dentro de span assíncrono.
+### 2.2 A/B estruturado
+
+A/B não é texto livre: é uma dimensão `variant` enumerada no `MODULE.md`, derivada do mesmo
+`SemanticNode`/operação que produz o span.
+
+```rust
+let _ = auy_trace!(public, "route", "route.mount", variant = "control", {
+    mount_inner(/* ... */)
+});
+```
+
+`variant` entra como token `&'static str` declarado no `MODULE.md` no par `enter`/`exit`
+(`tracing::Value` não é implementado automaticamente para enums). A comparação de `elapsed_ns`
+entre variantes é métrica derivada **no adapter** (`<op>_seconds`, `<op>_total`), com rótulo
+enumerado; nunca string livre, id de usuário ou URL. Sem variante declarada, o campo não existe.
+No root, `tracing-opentelemetry` converte o span em OTel e o exporter fala com o Collector —
+nunca direto ao backend.
+
+Gates: `obs.instrument.coverage` (toda função pública e toda função interna com regra usa
+`auy_trace!`/`auy_trace_result!`), `obs.instrument.skip_all`, `obs.instrument.targets`,
+`obs.instrument.elapsed_ns` e `obs.instrument.ab_variant`.
 
 ## 3. Nomes e campos
 
@@ -177,8 +208,10 @@ Overhead é medido no bench do crate, não afirmado:
 |Sem subscriber (desligado)|≤ 1 %|`benches/overhead.rs` nomeado no `MODULE.md`|
 |Subscriber + OTLP em lote (ligado)|≤ 3 %|mesmo bench, com Collector local ou exporter nulo|
 
-Número provisório é linha de base a medir. Regressão exige baseline, commit e população; o resultado
-vai para `docs/evidence/`.
+Número provisório é linha de base a medir. A medição usa `elapsed_ns` do par `enter`/`exit` da
+própria instrumentação, agregado no adapter por `op` e por `variant` quando houver A/B; o valor
+bruto por chamada nunca vira métrica nem log de produção. Regressão exige baseline, commit e
+população; o resultado vai para `docs/evidence/`.
 
 ## 12. Runbook
 
@@ -190,9 +223,13 @@ contadores de descarte, como pedir pseudônimo, dashboards e alerta. Runbook é 
 - Não instalar subscriber em biblioteca.
 - Não usar `println!`/`eprintln!` para log (lints `print_stdout`/`print_stderr` negam).
 - Não usar `log` direto; bridge só no root quando um terceiro exige.
-- Não usar `#[instrument]` sem `skip_all`.
+- Não usar `#[instrument]` sem `skip_all`; use `auy_trace!`/`auy_trace_result!`, que não capturam argumentos.
 - Não logar request, body, header, URL crua, token, cookie, sessão, e-mail ou mensagem de erro crua.
 - Não usar `EnvFilter` como privacidade.
 - Não criar árvore `otel.*` paralela a `SemanticNode`.
 - Não exportar direto ao backend nem bloquear o runtime no exporter.
+- Não criar target por função: só `auy-<módulo>` e `auy-<módulo>.internal`.
+- Não instrumentar em `info` para decisão de desenvolvimento; `debug` é o nível obrigatório.
+- Não ler relógio, alocar ou construir campo quando `DEBUG` está desligado para o target.
+- Não comparar variantes A/B com rótulo livre: `variant` é enum declarado no `MODULE.md`.
 - Não prometer latência, custo ou ausência de PII sem medição e teste.
