@@ -25,7 +25,7 @@ forma → lints → documentação → compilação → testes → dependências
 |#|Gate|Ferramenta|Prova|
 |---|---|---|---|
 |1|`fmt.check`|`cargo fmt --all --check`|Estilo único, sem diff|
-|2|`size.file_length`|`tools/check_file_length.sh`|Arquivo de `src/` ≤ 300 linhas|
+|2|`size.file_length`|`tools/check_file_length.sh`|Arquivo editável ≤ 500 linhas ([16](16-limite-de-500-linhas.md))|
 |3|`lint.sync`|script de hash|Bloco de lints igual ao canônico|
 |4|`lint.clippy`|`cargo clippy --all-targets --all-features -- -D warnings`|Sem lint, inclusive em teste|
 |5|`lint.clippy.min`|`cargo clippy --all-targets --no-default-features -- -D warnings`|Núcleo compila sem adaptador|

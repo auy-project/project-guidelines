@@ -27,6 +27,8 @@ Direção de dependência: `macros → macros-core → (nada)`; `core → contra
 `auy (superfície) → core, macros`; `adapters → surface`; `root/binário → todos`. Nenhum crate de
 regra depende de framework.
 
+Exceção adotada em `router-auy`: parser e codegen vivem em `<module>-macros` como módulo privado; o grafo publicado é `<module>-macros` → `<module>-auy` e o consumidor declara só a superfície.
+
 ## 2. O que a superfície contém
 
 Pode:
@@ -90,8 +92,7 @@ Consequências nesta camada:
 - uma forma suportada de fazer cada coisa; API nova substitui a antiga pela janela de depreciação
   ([11 §3](11-publicacao-semver.md)), sem alias permanente;
 - o menor exemplo cabe em ≤ 12 linhas e ≤ 2 imports, sem turbofish obrigatório;
-- `into_axum` (ou fuga equivalente) é única, nomeada e documentada.
-
+- a entrega é nomeada e única (`serve`/`Service` ou equivalente) e documentada como fuga explícita;
 - Tipo de confiança é opaco e só nasce de construtor validado (`Href`, `Markup`, `TrustedMarkup`).
 - Newtype em vez de `String`/`&str` em posição de confiança.
 - Trait pública é selada quando a implementação externa quebra invariante.
@@ -111,6 +112,9 @@ Consequências nesta camada:
 - Regra pura com Verus opcional: quando adotado, `View`/spec entra no contrato e no `docs/ref/api.txt`;
   a API pública evita `requires` (type invariant encapsula bem-formação). Detalhe em
   [`12-verificacao-formal-e-qualidade.md`](12-verificacao-formal-e-qualidade.md).
+
+Exemplo aplicado: [`15-caso-router-auy`](15-caso-router-auy.md) mostra a declaração por atributo, a sintaxe fechada e a entrega sem `into_*`.
+
 
 ### 4.1 Modelo de erro
 

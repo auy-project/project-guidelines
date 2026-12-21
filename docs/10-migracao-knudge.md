@@ -65,7 +65,7 @@ muda pelo contexto AUY), **REJEITAR** (é identidade do knudge ou conflita com c
 |Item|Evidência no knudge|Valor|Decisão|Destino|
 |---|---|---|---|---|
 |`.cargo/config.toml` com `min-publish-age = "7 days"`|`.cargo/config.toml:1-4`|Versão recém-publicada não entra na resolução|**MIGRAR**|`docs/01`, `templates/cargo-config.toml`|
-|Gate de 300 linhas por arquivo de produção|`scripts/check_file_length.sh`, `AGENTS.md:20`|Arquivo pequeno, fatiado por responsabilidade|**ADAPTAR** (isenta `@generated`) |`docs/02`, `docs/07`, `templates/check_file_length.sh`|
+|Gate de 500 linhas por arquivo editável|`scripts/check_file_length.sh`, `AGENTS.md:20`|Arquivo pequeno, fatiado por responsabilidade|**ADAPTAR** (testes/docs/config incluídos; gerados e lockfiles isentos)|`docs/02`, `docs/07`, [16](16-limite-de-500-linhas.md), `templates/check_file_length.sh`|
 |Vocabulário de alvos (`fmt`, `clippy`, `test`, `doc`, `deny`, `audit`, `machete`, `typos`, `miri`, `fuzz`, `coverage`, `bench`, `ci`)|`Makefile:7-8`|Uma interface previsível entre crates|**ADAPTAR**: contrato de runner, sem exigir `make`|`docs/02`|
 |CI em jobs separados (`check`, `windows`, `supply-chain`, `miri`, `fuzz`)|`.github/workflows/ci.yml`|Falha localizada, paralelismo|**ADAPTAR** ao runner de cada crate|`docs/02`, `templates/ci.yml`|
 |`RUSTFLAGS: -D warnings` no CI|`ci.yml:12`|Warning é erro também no teste|**MIGRAR**|`docs/02`|
@@ -124,7 +124,7 @@ muda pelo contexto AUY), **REJEITAR** (é identidade do knudge ou conflita com c
 - `templates/cargo-config.toml`: `min-publish-age`.
 - `templates/gitattributes`: normalização LF e convenções de linguist.
 - `templates/typos.toml`: verificação ortográfica para documentação pt-BR.
-- `templates/check_file_length.sh`: gate de 300 linhas, isentando `@generated`.
+- `templates/check_file_length.sh`: gate de 500 linhas por arquivo editável, com raízes por argumento e isenções conforme [16](16-limite-de-500-linhas.md).
 - `templates/ci.yml`: esqueleto de CI com jobs separados e smoke de miri/fuzz.
 - Docs 01, 02, 03, 04, 06, 07 e o checklist: regras correspondentes.
 

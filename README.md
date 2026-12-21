@@ -47,6 +47,9 @@ no mesmo diff (contrato, gerador ou documento), nunca só no relatório.
 | [docs/12-verificacao-formal-e-qualidade.md](docs/12-verificacao-formal-e-qualidade.md) | Verus como prova extra opcional em caminhos de alta criticidade, SonarQube como quality gate, garantia de falha e orçamento |
 | [docs/13-otimizacao-determinismo-e-garantia.md](docs/13-otimizacao-determinismo-e-garantia.md) | Otimizações por conjunto: garantia em compilação, determinismo, performance medida, segurança e reprodutibilidade |
 | [docs/14-conformidade-maia.md](docs/14-conformidade-maia.md) | Confronto ponto a ponto com o MAIA: dois planos de verificação, três escadas, mapa de gates e delegações |
+| [docs/15-caso-router-auy.md](docs/15-caso-router-auy.md) | Mapeamento da superfície v2 do `router-auy`, decisões, legibilidade e padrões R1–R11 para o workspace |
+| [docs/16-limite-de-500-linhas.md](docs/16-limite-de-500-linhas.md) | Norma de tamanho de arquivo: teto de 500 linhas, população, isenções e gate `size.file_length` |
+| [docs/17-hash-de-invalidacao-para-cache-longo.md](docs/17-hash-de-invalidacao-para-cache-longo.md) | `immutable` ou `max-age` acima de 1 dia só com hash de invalidação na URL |
 
 Templates prontos para copiar ficam em [`templates/`](templates/); o checklist de prontidão de um
 crate fica em [`checklists/crate-ready.md`](checklists/crate-ready.md).
@@ -73,6 +76,7 @@ selo: prova forma, não resultado.
   derivado. Em conflito, `MODULE.md` vence.
 - **Derivado nunca é editado à mão.** Índice, golden, sidecar, tabela gerada, `llms*.txt`, snapshot de
   API e `docs/ref/` são produzidos por comando e comparados por `--check`.
+- **Arquivo ≤ 500 linhas.** Regra, ascendência e isenções em [docs/16-limite-de-500-linhas.md](docs/16-limite-de-500-linhas.md); gate `size.file_length` no `verify`.
 - **`verify` é o único sinal de pronto.** Teste verde fora dele é informação.
 - **Nenhuma ferramenta aberta.** Sem `shell`, URL livre, caminho livre, credencial ou destino
   escolhidos pelo chamador.
@@ -86,6 +90,7 @@ selo: prova forma, não resultado.
   `a11y.capabilities` nem projeção `a11y`.
 - **Orçamentos declarados.** ≤ 5 arquivos para as oito perguntas, `ctx --brief` ≤ 12.288 bytes,
   `ctx` < 1 s, `verify --strict` < 60 s.
+- **Cache longo exige hash de invalidação.** `immutable` ou `max-age` acima de 86400 s exige `?v=<prefixo sha256>` na URL; sem isso o recurso é revalidável ([17](docs/17-hash-de-invalidacao-para-cache-longo.md)).
 - **Medição antes de afirmação.** Ganho de desempenho, cobertura, acessibilidade ou segurança só é
   afirmado com instrumento, commit e população declarados.
 

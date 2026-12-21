@@ -40,7 +40,8 @@ Marque só o que foi observado. Camada de adoção: C1 / C2 / C3 (default C3) ·
 - [ ] Nenhum `#[ignore]` sem dono, motivo e expiração.
 - [ ] `verify --strict` verde duas vezes seguidas, mesmo golden.
 - [ ] Cada gate novo passou pelo teste de remoção.
-- [ ] Gate `size.file_length` verde (src ≤ 300 linhas; `@generated` isento).
+- [ ] Gate `size.file_length` verde (500 linhas por arquivo editável; gerados e lockfiles isentos — [16](../docs/16-limite-de-500-linhas.md)).
+- [ ] Cache longo com `?v=<prefixo sha256>` e fallback revalidável sem hash ([17](../docs/17-hash-de-invalidacao-para-cache-longo.md)).
 - [ ] Gate `doc.typos` verde.
 - [ ] Miri smoke onde há `unsafe`; fuzz smoke nos parsers.
 - [ ] Crash-injection e stress onde há persistência/concorrência.
@@ -83,6 +84,12 @@ Marque só o que foi observado. Camada de adoção: C1 / C2 / C3 (default C3) ·
 - [ ] `tests/ui` prova o caminho errado; a mensagem ensina e lista opções.
 - [ ] Fuga explícita única, documentada.
 - [ ] Revisão de API (12 perguntas de `docs/09-ergonomia.md` §6) registrada no diff.
+- [ ] Declaração por atributo/macro: uma por operação; nenhuma macro ou `mount` paralelo.
+- [ ] Sintaxe de entrada fechada: o que não é suportado falha em `tests/ui` e a mensagem lista opções.
+- [ ] Um `Ctx`/contexto tipado como único argumento; leitura de corpo/query/entrada pelo mesmo tipo.
+- [ ] Default seguro; autorização, efeito e origem só mudam por declaração explícita.
+- [ ] Erro de runtime não expõe segredo, comando interno nem caminho cru no envelope comum.
+- [ ] Dossiê (`README`, `USAGE`, `SKILL`, `llms*`, `CHANGELOG`) descreve a superfície publicada.
 
 ## Não pode
 

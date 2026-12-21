@@ -26,6 +26,9 @@ superfície publicável e o grafo publicado que ela exige.
 │   ├── <module>-macros/
 │   ├── <module>-axum/
 │   └── <module>-otel/
+
+Em `router-auy` não há `<module>-macros-core`: parser/codegen vivem em `<module>-macros/src/codegen`.
+
 ├── docs/
 │   ├── README.md
 │   ├── design/
@@ -77,8 +80,7 @@ volume ou o framework exigir. Cada abertura registra o comando que contou.
 - Um caso de uso por arquivo; nome do arquivo é o verbo (`issue_invoice.rs`).
 - Teste colocalizado com sufixo `.test.rs`; integração em `tests/<contrato>.rs`; UI em `tests/ui/`.
 - Sem `mod.rs`; sem `prelude` interno que esconda dependência.
-- Arquivo de `src/` ≤ 300 linhas (gate `size.file_length`); `@generated` é isento. Acima disso,
-  separe por responsabilidade em vez de estender o arquivo.
+- Arquivo editável ≤ 500 linhas (gate `size.file_length`); população e isenções em [16](16-limite-de-500-linhas.md). Acima disso, separe por responsabilidade em vez de estender o arquivo.
 
 ## 3. Matriz de dependências
 

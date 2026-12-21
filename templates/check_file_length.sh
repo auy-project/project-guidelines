@@ -1,26 +1,33 @@
 #!/usr/bin/env bash
-# Gate `size.file_length` (docs/02): arquivo de produção em src/ ≤ 300 linhas.
+# Gate `size.file_length` (docs/16): arquivo editável de texto <= 500 linhas.
 #
-# Migrado de knudge@d837b82 scripts/check_file_length.sh, com duas adaptações:
-# - arquivo gerado (@generated nas primeiras linhas) é isento: não é editado à mão;
-# - aceita raízes por argumento (workspace multi-crate ou src de um crate só).
+# Migrado de knudge@d837b82 scripts/check_file_length.sh: raizes por argumento
+# e varredura em qualquer diretorio sob elas, nao so em */src/*.
 #
-# Módulo de teste embutido conta: o limite é do arquivo, não do código "de produção"
-# dentro dele. Se o teste inflou o arquivo, separe por comportamento.
+# Isencoes: arquivo com marcador de gerado nas 5 primeiras linhas, lockfiles
+# (*.lock, inclusive Cargo.lock) e diretorios target/, .git/, _ref/, draft/.
+# Extensoes editaveis de texto: .rs, .md, .sh, .toml, .yml, .yaml, .txt.
 #
-# Uso: tools/check-file-length.sh [raiz...]
+# Testes, exemplos, documentacao e configuracao contam: o limite e do arquivo,
+# nao do codigo "de producao" dentro dele. Se o arquivo inflou, separe por
+# responsabilidade em vez de estende-lo.
+#
+# Uso: templates/check_file_length.sh [raiz...]
 set -euo pipefail
 
-limit=300
+limit=500
 status=0
 roots=("$@")
 if ((${#roots[@]} == 0)); then
-    if [[ -d crates ]]; then
-        roots=(crates)
-    else
-        roots=(src)
-    fi
+    roots=(.)
 fi
+
+for root in "${roots[@]}"; do
+    if [[ ! -d "$root" ]]; then
+        printf 'ERRO: raiz inexistente: %s\n' "$root" >&2
+        exit 1
+    fi
+done
 
 while IFS= read -r -d '' file; do
     if head -n 5 "$file" | grep -q '@generated'; then
@@ -28,11 +35,15 @@ while IFS= read -r -d '' file; do
     fi
     lines=$(wc -l <"$file")
     if ((lines > limit)); then
-        printf 'ERRO: %s tem %d linhas (limite %d; separe por responsabilidade)\n' \
+        printf 'ERRO: %s tem %d linhas (limite %d). Separe por responsabilidade; se for gerado, marque @generated nas 5 primeiras linhas.\n' \
             "$file" "$lines" "$limit" >&2
         status=1
     fi
-done < <(find "${roots[@]}" -type f -name '*.rs' -path '*/src/*' -print0)
+done < <(find "${roots[@]}" \
+    -type d \( -name target -o -name .git -o -name _ref -o -name draft \) -prune -o \
+    -type f ! -name '*.lock' \
+        \( -name '*.rs' -o -name '*.md' -o -name '*.sh' -o -name '*.toml' \
+           -o -name '*.yml' -o -name '*.yaml' -o -name '*.txt' \) -print0)
 
 if ((status == 0)); then
     printf 'file-length: ok (limite %d)\n' "$limit"

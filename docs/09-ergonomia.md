@@ -26,29 +26,38 @@ Ergonomia não é minimalismo nem mágica:
 
 ## 2. A forma canônica
 
-O `router-auy` é a referência de superfície:
+O `router-auy` 0.2.0 é a referência de superfície. O mapeamento completo está em
+[`15-caso-router-auy`](15-caso-router-auy.md).
 
 ```rust
-let app = Routes::new(state)                 // uma porta de entrada
-    .with_authorizer(authorizer)             // configuração antes de montar
-    .with_confirmation(ledger)
-    .mount::<SearchParams, _, _>(search)     // operação tipada
-    .assets("/static", assets)               // composição por encadeamento
-    .finish()?;                             // valida o manifesto inteiro, uma vez
-app.serve(listener).await?;                  // ou App::into_axum(), fuga explícita
+#[route(GET, "/busca", "site.search", auth = public)]
+#[derive(Deserialize)]
+struct Search;
+
+async fn search(_: Ctx<Search>) -> RouteResult {
+    Ok(axum::response::Response::new(axum::body::Body::empty()))
+}
+
+#[app]
+fn app() -> Result<App, RouteError> {
+    scope! { state: (), with: [], routes: [Search] }
+}
+
+app()?.serve(listener).await?; // única entrega nomeada
 ```
 
 Elementos que todo crate deve reconhecer:
 
 |Elemento|Forma|Regra|
 |---|---|---|
-|Entrada|Um tipo (`Routes`, `Page`, `StyleSheet`, `Telemetry`)|`::new` ou construtor único; sem segundo inicializador|
-|Configuração|`with_*` antes do `mount`|Configurar depois é erro (`UnsafeManifest`), nunca ignorado|
-|Registro|Verbo (`mount`, `assets`, `special`, `service_worker`)|Um verbo por conceito; sem alias|
-|Contexto|Um objeto (`Ctx<R>`)|`params`, `headers`, `method`, `uri`, `cookie`; `query`/`json`/`form`/`bytes` consomem o corpo|
-|Fechamento|`finish()`|Único ponto de validação cruzada; retorna o app validado|
-|Entrega|`serve` ou `into_axum`|Fuga nomeada, documentada, uma só|
-|Declaração|Macros (`params!`, `get_route!`, `route!`)|Reduzem cerimônia sem criar segundo runtime|
+|Entrada|`#[app]` sobre uma construtora + `scope!`|uma porta, um registry; sem segundo inicializador|
+|Declaração|`#[route(METHOD, PATH, OP, ...)]`|um atributo por operação; sem macro paralela|
+|Sintaxe|`:id`/`{id}` e literais|o que não é suportado falha em compile time com opções válidas|
+|Configuração|`with: [...]` em `scope!`|antes de qualquer `mount`; depois é `UnsafeManifest`|
+|Contexto|`Ctx<R>`|um extractor; leitura tipada de params, query, corpo e extensões|
+|Fechamento|`finish()` chamado por `#[app]`|única validação cruzada, uma vez|
+|Entrega|`App: Service<Request>` e `App::serve`|fuga nomeada, documentada, uma só|
+|Erro|`RouteError` / envelope HTTP|código estável, sem `reproduce` no envelope comum|
 
 Regra de ouro: **um crate, uma entrada; uma operação, um contexto; um erro, uma saída.**
 
@@ -68,13 +77,14 @@ Regra de ouro: **um crate, uma entrada; uma operação, um contexto; um erro, um
   valor sensível e nunca ação padrão.
 - **E6. Configuração antes de montar; validação no fim.** O que foi declarado depois do `mount` é
   rejeitado, não descartado. `finish` é o único ponto que valida o manifesto inteiro.
-- **E7. Um contexto, não N extractors.** O handler recebe um `Ctx` tipado como último argumento e
+- **E7. Um contexto, não N extractors.** O handler recebe um `Ctx<R>` tipado como único argumento e
   tira dele o que precisa. Extractor paralelo é segunda convenção.
-- **E8. Composição por encadeamento.** Rotas, assets, arquivos especiais e camadas compõem sem sair
-  do caminho tipado. Se o caso comum exige `into_axum`, `merge`, `nest` ou `layer` manual, isso é
-  lacuna de ergonomia registrada, não resposta padrão.
-- **E9. Uma fuga explícita.** `into_axum` existe, é nomeada, documentada e avisa que camadas depois
-  dela não passam pela política do contrato. Não crie `_raw`, `_inner`, `_unchecked` como hábito.
+- **E8. Composição declarativa.** Rotas, configuração, middleware e arquivos especiais compõem no
+  mesmo atributo/`scope!`, sem sair do caminho tipado. Se o caso comum exige `merge`, `nest`,
+  `layer` ou `mount` manual, isso é lacuna de ergonomia registrada, não resposta padrão.
+- **E9. Uma entrega explícita.** `serve`/`Service` (ou equivalente) é único, nomeado e documentado;
+  avisa que camadas depois dele não passam pela política do contrato. Não crie `_raw`, `_inner`,
+  `_unchecked` como hábito.
 - **E10. Nomes simétricos.** `with_*` configura, verbo nomeia ação, substantivo nomeia dado. Sem
   `build`/`finalize`/`init`/`setup` como sinônimos de `finish`/`new`.
 - **E11. O tipo faz o trabalho.** Newtype, sealed, `#[must_use]`, `#[non_exhaustive]`, `From` só
@@ -83,8 +93,10 @@ Regra de ouro: **um crate, uma entrada; uma operação, um contexto; um erro, um
   por fluxo e roda no gate. Exemplo com `unwrap` é bug de ergonomia.
 - **E13. Descoberta sem manual.** O nome diz o efeito; o erro lista opções válidas; o prelude, se
   existir, remove import sem criar ambiguidade. O usuário não precisa saber o nome do crate interno.
-- **E14. Sem vazamento de framework.** A superfície não expõe tipo do framework no caso comum;
-  feature projeta capacidade, não reescreve a API.
+- **E14. Sem vazamento de framework.** A superfície não expõe tipo do framework em parâmetro,
+  extractor ou construtor do caso comum. Quando o contrato é declaradamente sobre um adaptador, o
+  tipo aparece só na borda nomeada de entrega (`RouteResult`, `Project`, `serve`); feature projeta
+  capacidade, não reescreve a API.
 - **E15. Simples não esconde autoridade.** O atalho não decide permissão, não infere origem, não
   pula CSRF, não confia em entrada. O que o atalho faz é declarar, de forma curta, o que já é seguro.
 - **E16. Custo de manter.** Cada atalho tem um dono e um teste. Atalho que ninguém usa sai; atalho
@@ -92,9 +104,11 @@ Regra de ouro: **um crate, uma entrada; uma operação, um contexto; um erro, um
 
 ## 4. Métricas
 
-Ergonomia se mede, não se afirma. Baseline do `fire-test` (registrado em `_NOTES/router.txt`, não é
-medição publicada): 13 `impl RouteSpec` manuais contra 4 usos de `route!`, 14 `params!` e 3 handlers
-com `Ctx`. A direção é reduzir cerimônia manual até o caso comum ser macro + `Ctx`.
+Ergonomia se mede, não se afirma. A contagem antiga baseada em `route!`/`params!` no `fire-test`
+ficou obsoleta com a superfície 0.2.0. O baseline atual está em
+[`15-caso-router-auy`](15-caso-router-auy.md) §4: 11 linhas e 1 import no menor exemplo, 1 decisão
+obrigatória, 1 forma de declarar e 0 turbofish. A direção continua: reduzir cerimônia manual até o
+caso comum ser atributo + `Ctx`.
 
 Toda superfície nomeia o ator (agente, desenvolvedor, operador, pessoa usuária), a tarefa e os
 meios, e mede passos, ambiguidade, recuperação e adaptação imposta.
@@ -109,7 +123,7 @@ meios, e mede passos, ambiguidade, recuperação e adaptação imposta.
 |Turbofish obrigatório no caso comum|0|exemplo|
 |Passos para corrigir um erro|≤ 2|mensagem + `hint`|
 |Handlers sem contexto tipado|0|`Ctx` em toda operação|
-|Saídas do caminho tipado no caso comum|0|sem `into_axum`|
+|Escapes manuais no caso comum|0|sem `_raw`, `into_*` ou `layer` manual|
 Contagem de linha/import é revisão declarada, não gate frágil. O que vira gate: exemplo compila,
 doctest passa, fixture de erro falha pelo motivo certo, `examples/` builda.
 
@@ -181,9 +195,9 @@ substitui as pessoas afetadas.
 ## 5. Teste de ergonomia
 
 - **Caminho curto** é doctest e `examples/minimal.rs`: compila e roda.
-- **Caminho errado** é `tests/ui`: configurar depois do `mount`, `Path<String>` no handler,
-  captura órfã, dois contextos, operação fora do registry, feature incompatível. A fixture falha
-  pelo motivo declarado, com mensagem que ensina.
+- **Caminho errado** é `tests/ui`: configurar depois do fechamento, path com `?` ou captura órfã,
+  bearer forjado como autoridade, dois contextos, operação fora do registry, feature incompatível.
+  A fixture falha pelo motivo declarado, com mensagem que ensina.
 - **Recuperação** é asserção: o erro lista opções válidas e não ecoa valor sensível.
 - **Descoberta** é exercício de revisão: alguém sem contexto escreve o hello world olhando só o
   rustdoc.
@@ -218,7 +232,7 @@ Perguntas obrigatórias antes de aprovar uma superfície nova:
 - Default inseguro e opção segura escondida atrás de feature.
 - `unwrap` em exemplo, `todo!()` em doc, `#[doc(hidden)]` no caminho normal.
 - Macros que escondem a operação a ponto de o registry não ser auditável.
-- `into_axum` como caminho comum, e `_raw`/`_inner` como hábito.
+- Fuga manual (`into_*`, `_raw`, `merge`, `layer`) como caminho comum.
 - Expor tipo do framework, do backend ou do crate interno na assinatura pública.
 - Feature que muda semântica em vez de só habilitar capacidade.
 - Alias mantido "para não quebrar" sem ciclo de depreciação.
@@ -228,7 +242,7 @@ Perguntas obrigatórias antes de aprovar uma superfície nova:
 
 |Crate|Entrada|Contexto|Caminho curto|
 |---|---|---|---|
-|`router-auy`|`Routes::new`|`Ctx<R>`|`with_*` → `mount` → `finish` → `serve`|
+|`router-auy`|`#[app]` + `scope!`|`Ctx<R>`|`#[route]` → `with:` → `finish` → `serve`|
 |`html-auy`|`html!`/`Page`|valores tipados (`Text`, `Href`, `Class`)|tag literal + tipo que escolhe o escape|
 |`template-auy`|`view!`|props tipadas|descrição declarativa → AST → `Markup`|
 |`css-auy`|folha/`TwClass`|`CssIdent`|token tipado, sem string livre|
@@ -247,3 +261,4 @@ Cada crate declara no `MODULE.md` sua entrada, seu contexto e sua fuga explícit
 - Não exija o framework para usar o contrato.
 - Não use ergonomia como argumento para relaxar lint, pular teste ou reduzir acessibilidade.
 - Não declare ergonomia boa sem exemplo, contagem ou fixture.
+- Não use `Routes::new`, `mount`, `into_axum` ou `params!` como referência de API: são formas retiradas em `router-auy` 0.2.0.
